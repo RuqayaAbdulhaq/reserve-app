@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1031377370954",
+    "project_id": "reserveit-69858",
+    "storage_bucket": "reserveit-69858.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1031377370954:android:7734c1fd7903225253cbb3",
+        "android_client_info": {
+          "package_name": "com.example.reserveapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFhsdJ4k4b4rqbajJxgoeL4bwTJ4g20DQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

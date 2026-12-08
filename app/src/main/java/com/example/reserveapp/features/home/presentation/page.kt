@@ -82,6 +82,7 @@ fun Home(
     onReservationClick: () -> Unit = {},
     onSeeAllClick: () -> Unit = {},
     onWorkspaceClick: (WorkspaceUiModel) -> Unit = {},
+    onSignOutClick: (() -> Unit)? = null,
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -89,7 +90,7 @@ fun Home(
         contentColor = HomeText,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
-            HomeHeader(onNotificationsClick = onNotificationsClick)
+            HomeHeader(onNotificationsClick = onNotificationsClick, onSignOutClick = onSignOutClick)
         },
     ) { innerPadding ->
         LazyColumn(
@@ -163,6 +164,7 @@ fun Home(
 fun HomeHeader(
     onNotificationsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onSignOutClick: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
@@ -174,8 +176,13 @@ fun HomeHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("ReserveIt.", color = HomeGreen, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
-        IconButton(onClick = onNotificationsClick) {
-            Icon(HomeIcons.Bell, contentDescription = "Notifications", tint = Color(0xFF111411))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (onSignOutClick != null) {
+                TextButton(onClick = onSignOutClick) { Text("Sign out", color = HomeGreen) }
+            }
+            IconButton(onClick = onNotificationsClick) {
+                Icon(HomeIcons.Bell, contentDescription = "Notifications", tint = Color(0xFF111411))
+            }
         }
     }
 }

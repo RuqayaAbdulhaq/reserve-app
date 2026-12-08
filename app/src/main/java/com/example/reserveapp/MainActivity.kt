@@ -5,10 +5,21 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.example.reserveapp.features.home.presentation.Home
+import androidx.activity.viewModels
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.reserveapp.features.auth.data.FirebaseAuthRepository
+import com.example.reserveapp.features.auth.presentation.AuthViewModel
+import com.example.reserveapp.navigation.AppNavHost
 import com.example.reserveapp.ui.theme.ReserveAppTheme
 
 class MainActivity : ComponentActivity() {
+    private val authViewModel: AuthViewModel by viewModels {
+        viewModelFactory {
+            initializer { AuthViewModel(FirebaseAuthRepository()) }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -17,7 +28,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             ReserveAppTheme(darkTheme = false, dynamicColor = false) {
-                Home()
+                AppNavHost(viewModel = authViewModel)
             }
         }
     }
