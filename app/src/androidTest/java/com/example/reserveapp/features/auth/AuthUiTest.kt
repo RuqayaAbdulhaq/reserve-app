@@ -16,6 +16,8 @@ import com.example.reserveapp.features.auth.data.AuthException
 import com.example.reserveapp.features.auth.data.AuthRepository
 import com.example.reserveapp.features.auth.data.AuthUser
 import com.example.reserveapp.features.auth.presentation.AuthViewModel
+import com.example.reserveapp.features.search.data.*
+import kotlinx.coroutines.flow.*
 import com.example.reserveapp.navigation.AppNavHost
 import com.example.reserveapp.navigation.AppRoute
 import com.example.reserveapp.ui.theme.ReserveAppTheme
@@ -27,6 +29,7 @@ import org.junit.Test
 class AuthUiTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val repository = FakeAuthRepository()
+    private val workspaceRepository = FakeWorkspaceRepository()
     private lateinit var model: AuthViewModel
     private lateinit var navController: NavHostController
 
@@ -35,7 +38,7 @@ class AuthUiTest {
         model = viewModel(factory = viewModelFactory { initializer { AuthViewModel(repository) } })
         navController = rememberNavController()
         ReserveAppTheme(darkTheme = false, dynamicColor = false) {
-            AppNavHost(viewModel = model, navController = navController)
+            AppNavHost(viewModel = model, navController = navController, workspaceRepository = workspaceRepository)
         }
     }
 
@@ -150,6 +153,42 @@ class AuthUiTest {
         field("Full name").assertTextContains("Rotation Test")
         field("Email").assertTextContains("rotation@example.com")
         field("Password").assertTextContains("secret123")
+    }
+
+    @Test fun workspacePageShowsLiveChangesAndStopsObservingWhenLeaving() {
+        fillSignIn()
+        compose.onNodeWithText("Sign in").performScrollTo().performClick()
+        waitForHome()
+        compose.onNodeWithText("See all").performScrollTo().performClick()
+        compose.waitUntil(5_000) { navController.currentDestination?.route == AppRoute.Workspaces }
+        compose.onNodeWithText("No workspaces yet").assertExists()
+        compose.onNodeWithContentDescription("Filters").performClick()
+        compose.onNodeWithContentDescription("Live workspace updates").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitUntil(5_000) { workspaceRepository.activeObservers == 1 }
+        val workspace = Workspace(
+            "room", "Live Meeting Room", "A collaborative space.", WorkspaceCategory.meeting_room,
+            WorkspaceScheduleInfo(8, 12000, "JOD", "08:00", "18:00", "Asia/Amman"),
+            WorkspacePromotionalInfo(emptyList(), listOf("Wi-Fi"), "Abdoun, Amman"), true, "",
+        )
+        workspaceRepository.updates.value = listOf(workspace)
+        compose.onNodeWithText("Live Meeting Room").assertExists()
+        compose.onNodeWithText("12 JOD/hr").assertExists()
+        workspaceRepository.updates.value = listOf(workspace.copy(schedule = workspace.schedule.copy(hourlyRate = 15000)))
+        compose.onNodeWithText("15 JOD/hr").assertExists()
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitUntil(5_000) { workspaceRepository.activeObservers == 0 }
+        compose.runOnIdle { assertEquals(AppRoute.Home, navController.currentDestination?.route) }
+    }
+
+    private class FakeWorkspaceRepository : WorkspaceRepository {
+        val updates = MutableStateFlow<List<Workspace>>(emptyList())
+        @Volatile var activeObservers = 0
+        override suspend fun getWorkspaces() = updates.value
+        override fun observeWorkspaces(): Flow<List<Workspace>> = flow {
+            activeObservers++
+            try { emitAll(updates) } finally { activeObservers-- }
+        }
     }
 
     private class FakeAuthRepository : AuthRepository {
